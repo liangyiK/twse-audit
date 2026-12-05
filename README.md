@@ -4,7 +4,7 @@ Offline auditing of TWSE daily OHLCV CSV files against a supplied market calenda
 Produces a deterministic JSON issue report and dates needing backfill.
 Python 3.10+, standard library only, no runtime dependencies.
 
-[繁體中文](README.zh-TW.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[繁體中文](https://github.com/liangyiK/twse-audit/blob/main/README.zh-TW.md) · [Contributing](https://github.com/liangyiK/twse-audit/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/liangyiK/twse-audit/blob/main/CHANGELOG.md)
 
 ## Installation
 
@@ -137,6 +137,6 @@ calendar evidence, update a dashboard or replay announcement timing.
 
 ## Development and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for offline standard-library tests and CI.
+See [CONTRIBUTING.md](https://github.com/liangyiK/twse-audit/blob/main/CONTRIBUTING.md) for offline standard-library tests and CI.
 Only synthetic fixtures belong in this repository. Licensed under the
-[MIT License](LICENSE).
+[MIT License](https://github.com/liangyiK/twse-audit/blob/main/LICENSE).
