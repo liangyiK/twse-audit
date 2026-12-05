@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "dataset": "TWSE daily OHLCV",
+  "range": {
+    "start": "2018-12-21",
+    "end": "2018-12-23"
+  },
+  "input_sha256": {
+    "daily_csv": "3843242b7ee000d766e692f66541be8c9a6c6f2a13b33141bcffa3710cdf6eb4",
+    "calendar_csv": "28e86929a027d45718557d9f3ae62d337e259ddbfe11d6625f7b3f50c2b45f4c"
+  },
+  "calendar_days": {
+    "closed": 1,
+    "open": 2
+  },
+  "input_rows_in_range": 3,
+  "issue_counts": {
+    "duplicate_key": 1,
+    "missing_daily_data": 1,
+    "unexpected_daily_data": 1
+  },
+  "issues": [
+    {
+      "code": "duplicate_key",
+      "line": 3,
+      "date": "2018-12-21",
+      "symbol": "DEMO01"
+    },
+    {
+      "code": "missing_daily_data",
+      "date": "2018-12-22",
+      "calendar_status": "open",
+      "source": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20181201",
+      "rows": 0
+    },
+    {
+      "code": "unexpected_daily_data",
+      "date": "2018-12-23",
+      "calendar_status": "closed",
+      "source": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20181201",
+      "rows": 1
+    }
+  ],
+  "backfill": [
+    {
+      "date": "2018-12-22",
+      "calendar_status": "open",
+      "source": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20181201",
+      "reason": "開市但沒有可用日線列"
+    }
+  ]
+}
