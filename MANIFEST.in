@@ -1,0 +1,3 @@
+include LICENSE CHANGELOG.md CONTRIBUTING.md README.zh-TW.md .gitattributes
+recursive-include examples *.csv *.json
+recursive-include tests *.py

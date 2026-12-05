@@ -1,22 +1,142 @@
-# TWSE 日線資料檢查器 · v0.1
+# twse-audit
 
-用本機 CSV 確認哪天應該有交易、哪天的日線缺漏、哪些資料不符合格式。會產生 JSON 問題清單及待回補日期。Python 3.10+，標準函式庫，離線執行。
+Offline auditing of TWSE daily OHLCV CSV files against a supplied market calendar.
+Produces a deterministic JSON issue report and dates needing backfill.
+Python 3.10+, standard library only, no runtime dependencies.
 
-## 先跑範例
+[繁體中文](README.zh-TW.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-在本資料夾執行：
+## Installation
 
-```bash
-python twse_audit.py --csv examples/daily.csv --calendar examples/calendar.csv --start 2018-12-21 --end 2018-12-23 --output audit.json
+Install from a local checkout:
+
+```sh
+python -m pip install .
 ```
 
-內附日線列是合成測資。結果會指出 12 月 21 日同股同日重複、12 月 22 日週六有交易但缺可用資料、12 月 23 日休市卻有資料。已附預期報告 `examples/expected-report.json`。
+The distribution name is `twse-audit`; the Python package is `twse_audit`.
+After a release is published to PyPI, installation will be
+`python -m pip install twse-audit`. This repository does not establish that a
+PyPI release already exists.
 
-## 檢查自己的檔案
+## One-minute example
 
-- 日線需有 `date,symbol,open,high,low,close,volume`。使用 UTF-8 CSV、ISO 日期、十進位價格，以及股數。需要千分位或民國日期的原始檔，先轉成此格式。重複鍵為日期與代號；適用於每檔每天一列的日線。
-- 日曆需有 `date,status,source`。狀態可填 `open`、`closed`、`settlement_only` 或 `unknown`。請填入日曆證據來源並覆蓋要查的每一天。找不到日期時會在報告中標為未知。
-- 日期範圍含頭尾兩天。週末、颱風與僅交割以提供的日曆為準。單一市場交易日只要有一筆合格日線即視為當天有資料，個股覆蓋率需另有每日上市名單才能驗證。
-- JSON 會記錄輸入檔 SHA-256、問題行數、來源及待回補日期。重跑相同輸入應取得相同結果。原始資料不會被覆寫。結束碼 0 為通過，1 為有異常或未知，2 為輸入或執行錯誤。
+From the repository root after installation:
 
-這版的回補是**列出待補日期**。自動抓取、即時更新正式儀表板、逐股覆蓋和公告時點回放仍待實作。範例沒有依賴公司的私有資料，也沒有連線需求。
+```sh
+twse-audit --csv examples/daily.csv --calendar examples/calendar.csv --start 2018-12-21 --end 2018-12-23 --output audit.json
+```
+
+The equivalent module command is:
+
+```sh
+python -m twse_audit --csv examples/daily.csv --calendar examples/calendar.csv --start 2018-12-21 --end 2018-12-23 --output audit.json
+```
+
+The synthetic example reports a duplicate symbol/date on December 21, missing
+usable daily data on the Saturday open session of December 22, and unexpected
+data on the closed December 23 session. Exit code **1 is expected**.
+The output matches `examples/expected-report.json` byte for byte.
+Omit `--output` to write the same UTF-8/LF JSON to stdout.
+The output file is written to a temporary file in the same directory and then
+replaced; its parent directory must exist. Output cannot resolve to either
+input path. Report contents contain no input paths.
+
+## Input formats
+
+Both files are UTF-8 CSV (an optional UTF-8 BOM is accepted), with a header.
+Required column names are case-sensitive; extra columns are allowed.
+Use ISO `YYYY-MM-DD` dates. The inclusive range is selected by `--start` and `--end`.
+
+Daily data:
+
+```csv
+date,symbol,open,high,low,close,volume
+2018-12-21,0050,30,33,29,32,1000
+```
+
+Symbols remain strings, including leading zeros. Prices must be finite positive
+decimal numbers; low/high must cover open and close. Volume is a nonnegative
+integer number of shares. The duplicate key is `(date, symbol)`; this format
+assumes one daily row per symbol. Convert thousands separators, ROC dates and
+other source formats before auditing.
+
+Calendar:
+
+```csv
+date,status,source
+2018-12-21,open,synthetic
+```
+
+Each date must be unique, and `source` must be nonempty. It records the supplied
+evidence reference; the tool does not fetch or verify that reference.
+
+| Status | Meaning and behavior |
+| --- | --- |
+| `open` | A trading session; no valid daily rows produces an issue and a backfill date. |
+| `closed` | No trading; any observed daily rows produce an issue. |
+| `settlement_only` | Settlement without trading; any observed daily rows produce an issue. |
+| `unknown` | An issue is always reported; never added to backfill. |
+
+A date missing from the calendar becomes `unknown` with a null source.
+Weekends, typhoon closures and settlement-only days follow the supplied calendar;
+there is no weekday heuristic.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | No issues. |
+| 1 | Issues found, including unknown calendar dates. A report is produced. |
+| 2 | Input, argument or execution error. No successful report is produced. |
+
+Input validation errors leave an existing report untouched. Successful file
+output replaces the report atomically on the destination filesystem.
+
+## Report fields
+
+Schema version 1 preserves the following top-level order:
+
+| Field | Contents |
+| --- | --- |
+| `schema_version` | Integer `1`. |
+| `dataset` | `TWSE daily OHLCV`. |
+| `range` | Inclusive `start` and `end`. |
+| `input_sha256` | SHA-256 of the exact `daily_csv` and `calendar_csv` bytes. |
+| `calendar_days` | Day counts by status, sorted by status name. |
+| `input_rows_in_range` | Observed rows with a parseable date in the range and required fields present. |
+| `issue_counts` | Counts by issue code, sorted by code. |
+| `issues` | Ordered issue objects: row issues in input order, followed by calendar issues in date order. |
+| `backfill` | Open dates without usable daily rows, with calendar status, source and Chinese reason. |
+
+Issue codes are `invalid_row`, `duplicate_key`, `calendar_unknown`,
+`missing_daily_data` and `unexpected_daily_data`. Depending on the issue, fields
+include a CSV `line`, `date`, `symbol`, `detail`, `calendar_status`, `source`,
+and observed `rows`. Details and backfill reasons retain their Chinese wording.
+Identical input bytes and arguments produce identical JSON bytes.
+
+For Python callers, `twse_audit.core.audit(data_path, calendar_path, start, end)`
+accepts `pathlib.Path` inputs and `datetime.date` bounds and returns a dictionary.
+The core reads and validates inputs without printing or writing a report.
+
+## Limitations
+
+Coverage is checked at the market-day level: one valid row makes an open day
+covered. Per-symbol completeness requires a daily listing universe, which is
+not implemented. A duplicate is reported but can still count as usable if its
+values pass validation. Invalid dates and malformed rows may be reported even
+when they cannot be assigned to the requested range. Files are read into memory.
+The report lists backfill dates; it does not download or repair data, validate
+calendar evidence, update a dashboard or replay announcement timing.
+
+## Roadmap — not implemented
+
+- Official source format conversion.
+- Resumable backfill.
+- Per-symbol coverage checks using a daily listing universe.
+
+## Development and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for offline standard-library tests and CI.
+Only synthetic fixtures belong in this repository. Licensed under the
+[MIT License](LICENSE).
