@@ -8,15 +8,17 @@
 
 ## 安裝
 
-從本機專案目錄安裝：
+```sh
+python -m pip install twse-audit
+```
+
+或從本機專案目錄安裝：
 
 ```sh
 python -m pip install .
 ```
 
 套件發行名稱為 `twse-audit`，Python 套件名稱為 `twse_audit`。
-發布至 PyPI 後可用 `python -m pip install twse-audit` 安裝；
-本專案文件不表示 PyPI 已有發行版本。
 
 ## 一分鐘範例
 
@@ -87,6 +89,33 @@ date,status,source
 
 輸入驗證失敗時保留既有報告；成功寫檔時在目的檔案系統以 replace
 原子替換報告。
+
+## 建立交易日曆
+
+`twse-audit calendar` 讀取證交所市場成交月表（FMTQIK），產生可直接給檢查使用的
+`calendar.csv`：
+
+```sh
+twse-audit calendar --start 2018-12-01 --end 2018-12-31 --output calendar.csv
+```
+
+範圍內每一天（含週末）各一列，欄位 `date,status,source,detail`，`source` 為該月
+FMTQIK 網址。每個月只請求一次，月與月之間預設間隔 3 秒（`--delay` 秒數，不得小於 0）。
+判定規則：
+
+- 月表有該日且成交筆數大於 0：`open`；有該日但筆數為 0：`unknown`。
+- 月表沒有該日：若該月已有更晚的回報日，或整個月已過完（以台北時間為準）→ `closed`；
+  否則 `unknown`（月表尚未涵蓋）。
+- 該月抓取失敗（網路或 HTTP 錯誤重試後仍失敗、JSON 壞、`stat` 不是 `OK`、日期不符、
+  欄位找不到、數字無法解析、資料列重複或沒有資料列）：該月每一天都是 `unknown`，
+  原因寫在 `detail`。
+- 還沒開始的月份（以台北時間為準）不會送出查詢，該月每一天都是 `unknown`。
+
+月表只列有交易的日子，所以只交割不交易的日子會標成 `closed`；檢查時這兩種狀態的處理方式相同。
+
+不用星期推算交易日：補班的週六只要月表有列就是 `open`。結束碼 0 表示沒有 `unknown`，
+1 表示至少一天 `unknown`，2 表示參數或 I/O 錯誤。資料使用須遵守證交所
+[使用條款](https://www.twse.com.tw/zh/terms/use.html)；本 repo 不附任何真實證交所資料。
 
 ## 報告欄位
 

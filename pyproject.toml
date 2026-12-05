@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "twse-audit"
 version = "0.1.0"
-description = "Offline TWSE daily OHLCV CSV auditing against a supplied market calendar"
+description = "Audit TWSE daily OHLCV CSV files against a market calendar, and build that calendar from the exchange monthly table"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

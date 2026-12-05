@@ -8,16 +8,17 @@ Python 3.10+, standard library only, no runtime dependencies.
 
 ## Installation
 
-Install from a local checkout:
+```sh
+python -m pip install twse-audit
+```
+
+Or install from a local checkout:
 
 ```sh
 python -m pip install .
 ```
 
 The distribution name is `twse-audit`; the Python package is `twse_audit`.
-After a release is published to PyPI, installation will be
-`python -m pip install twse-audit`. This repository does not establish that a
-PyPI release already exists.
 
 ## One-minute example
 
@@ -92,6 +93,38 @@ there is no weekday heuristic.
 
 Input validation errors leave an existing report untouched. Successful file
 output replaces the report atomically on the destination filesystem.
+
+## Building a calendar
+
+`twse-audit calendar` reads the exchange's monthly market-trading table
+(FMTQIK) and writes a `calendar.csv` that the audit can use directly:
+
+```sh
+twse-audit calendar --start 2018-12-01 --end 2018-12-31 --output calendar.csv
+```
+
+One row is written per day, weekends included, with columns
+`date,status,source,detail`; `source` is the monthly FMTQIK URL. Each month is
+requested once, with a 3-second pause between months by default (`--delay`
+seconds, not below 0). Rules:
+
+- Listed with a trade count above 0: `open`. Listed with a count of 0: `unknown`.
+- Not listed, and the month already has a later reported day or has ended
+  (Taipei time): `closed`. Otherwise `unknown` (the table does not cover it yet).
+- A failed month (network or HTTP error after retries, bad JSON, `stat` not
+  `OK`, mismatched dates, missing fields, unparsable numbers, duplicate or no
+  rows) makes every day of that month `unknown`, with the error in `detail`.
+- A month that has not started yet (Taipei time) is not requested; its days are
+  `unknown`.
+
+The table lists trading days only, so settlement-only days come out as
+`closed`; the audit treats both statuses the same way.
+
+Weekdays are never used to infer trading days: Saturday make-up trading days
+are `open` when the table lists them. Exit code 0 means no `unknown` day, 1
+means at least one, 2 means an argument or I/O error. Use of the data must
+follow the exchange's [terms of use](https://www.twse.com.tw/zh/terms/use.html);
+this repository ships no real exchange data.
 
 ## Report fields
 

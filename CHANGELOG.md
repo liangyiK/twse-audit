@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- `twse-audit calendar` builds a `calendar.csv` from the exchange's monthly
+  market-trading table (FMTQIK), one row per day, without weekday inference.
+- `twse_audit.sources` (JSON fetch with retry, backoff and error classification)
+  and `twse_audit.official_calendar`.
+- Offline tests for both, including an end-to-end audit run.
+
+### Changed
+
+- README installation now uses `python -m pip install twse-audit`.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
