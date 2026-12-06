@@ -165,7 +165,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(stdout.getvalue(), "")
         self.assertEqual(stderr.getvalue(), "")
         self.assertEqual({path: path.read_bytes() for path in self.directory.iterdir()}, before)
-        self.assertEqual(__version__, "0.1.0")
+        self.assertEqual(__version__, "0.2.0")
 
     def test_failed_replace_preserves_existing_report_and_cleans_temporary(self):
         self.output.write_bytes(b"existing report\n")

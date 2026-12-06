@@ -5,6 +5,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
 ### Added
 
 - `twse-audit calendar` builds a `calendar.csv` from the exchange's monthly
@@ -15,7 +17,11 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ### Changed
 
-- README installation now uses `python -m pip install twse-audit`.
+- README installation now uses `python -m pip install twse-audit`, and both
+  READMEs document the calendar command.
+- Package description now mentions building the calendar.
+- CI and release workflows use the Node 24 releases of the checkout,
+  setup-python, upload-artifact and download-artifact actions.
 
 ## [0.1.0] - 2026-12-05
 
