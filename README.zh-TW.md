@@ -90,6 +90,45 @@ date,status,source
 輸入驗證失敗時保留既有報告；成功寫檔時在目的檔案系統以 replace
 原子替換報告。
 
+## 轉換官方 STOCK_DAY 下載檔
+
+先從證交所「個股日成交資訊」（STOCK_DAY）下載各代號的月檔，再在本機轉換。
+假設下載檔涵蓋 2018 年 12 月，完整流程如下：
+
+```sh
+twse-audit convert STOCK_DAY_0050_201812.csv STOCK_DAY_00632R_201812.json --output daily.csv
+twse-audit calendar --start 2018-12-01 --end 2018-12-31 --output calendar.csv
+twse-audit --csv daily.csv --calendar calendar.csv --start 2018-12-01 --end 2018-12-31 --output audit.json
+```
+
+請換成自己的檔名與日期範圍。只有 calendar 步驟會連網，convert 與 audit 都是離線執行；
+若已有日曆檔，整個流程可完全離線。也可用模組指令：
+`python -m twse_audit convert FILE ...`。
+
+convert 依內容判斷 JSON 或 CSV，不看副檔名。JSON 使用 UTF-8；
+CSV 先試 UTF-8（可含 BOM），失敗再用 cp950。依欄名取值，
+支援沒有「註記」欄的舊檔與行尾多餘逗號，遇到「說明:」即停止讀取資料列。
+從標題取得民國年月及代號，資料列日期須與該年月一致。
+代號保留前導零及英文字尾；價格去除逗號並保留小數位，成交股數去除逗號，
+OHLC 是否合理交由 audit 檢查。
+
+官方成交股數包含零股、盤後定價及鉅額交易，不限於一般交易時段的整股成交。
+價格含 `--` 的無成交列會略過，並在 stderr 列出代號與日期。
+略過後，若該日開市且沒有其他合格列，audit 可能把該日列為缺資料；
+目前覆蓋檢查以市場交易日為單位。
+
+多檔依 `(date, symbol)` 合併排序；轉換後內容相同的重複列只保留一列，
+同鍵內容不同則報錯並指出兩個來源檔名。
+萬用字元建議加引號，例如
+`twse-audit convert "downloads/STOCK_DAY_*.csv" --output daily.csv`，
+PowerShell 也能使用；沒有符合檔案時報錯。
+
+不指定 `--output` 時輸出 UTF-8/LF CSV 至 stdout。
+結束碼 0 表示成功（含略過無成交列），2 表示輸入、參數或寫檔錯誤。
+錯誤指出來源檔名，資料列錯誤另標示 CSV 行數或從 1 起算的 JSON `data[n]`。
+輸出路徑不可等於輸入路徑；全部輸入驗證成功後才原子替換輸出，
+錯誤時保留既有輸出檔，輸出目錄須已存在。
+
 ## 建立交易日曆
 
 `twse-audit calendar` 讀取證交所市場成交月表（FMTQIK），產生可直接給檢查使用的
@@ -156,7 +195,7 @@ Python 呼叫端可使用
 
 ## 路線圖（尚未實作）
 
-- 官方格式轉換。
+- 其他官方格式：MI_INDEX 全市場檔、櫃買中心檔案。
 - 可續跑回補。
 - 搭配每日上市名單的逐股覆蓋檢查。
 

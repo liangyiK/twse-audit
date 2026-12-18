@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 
 from .core import audit, iso_date
 from .official_calendar import FIELDS, build_calendar
+from .stock_day import FIELDS as DAILY_FIELDS, convert_files, expand_inputs
 
 
 def write_report(target, payload):
@@ -61,7 +62,36 @@ def calendar_main(argv, **options):
     return int(any(row["status"] == "unknown" for row in rows))
 
 
+def convert_main(argv):
+    parser = argparse.ArgumentParser(
+        prog="twse-audit convert", description="離線轉換證交所 STOCK_DAY 官方下載檔為 daily.csv")
+    parser.add_argument("files", nargs="+")
+    parser.add_argument("--output", type=Path)
+    arguments = parser.parse_args(argv)
+    try:
+        paths = expand_inputs(arguments.files)
+        if arguments.output is not None:
+            if arguments.output.resolve() in {path.resolve() for path in paths}:
+                raise ValueError("輸出檔不能是輸入檔")
+        rows = convert_files(paths, log=lambda message: print(message, file=sys.stderr))
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, lineterminator="\n")
+        writer.writerow(DAILY_FIELDS)
+        writer.writerows(rows)
+        if arguments.output is None:
+            sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+            print(buffer.getvalue(), end="")
+        else:
+            write_report(arguments.output, buffer.getvalue())
+    except (OSError, ValueError, csv.Error) as exc:
+        print(f"轉換失敗：{exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "convert":
+        return convert_main(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "calendar":
         return calendar_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description="以交易日曆檢查 TWSE 日線 CSV 並列出回補日期")

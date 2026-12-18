@@ -5,6 +5,16 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+### Added
+
+- Offline `twse-audit convert FILE [FILE ...] [--output daily.csv]` for official
+  STOCK_DAY CSV (UTF-8/cp950) and JSON downloads, preserving symbol strings and
+  price decimal places, with ROC dates converted to ISO dates.
+- Named-column parsing, sorted merging, identical-row deduplication, conflict
+  diagnostics, no-trade warnings, and Windows wildcard expansion.
+- Input protection and atomic output, synthetic conversion tests including
+  direct audit integration, and bilingual convert → calendar → audit examples.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

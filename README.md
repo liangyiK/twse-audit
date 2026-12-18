@@ -94,6 +94,50 @@ there is no weekday heuristic.
 Input validation errors leave an existing report untouched. Successful file
 output replaces the report atomically on the destination filesystem.
 
+## Converting official STOCK_DAY downloads
+
+Download the TWSE “Daily Stock Trading” (STOCK_DAY / 個股日成交資訊)
+monthly files for each symbol, then convert them locally. With downloads for
+December 2018, the complete workflow is:
+
+```sh
+twse-audit convert STOCK_DAY_0050_201812.csv STOCK_DAY_00632R_201812.json --output daily.csv
+twse-audit calendar --start 2018-12-01 --end 2018-12-31 --output calendar.csv
+twse-audit --csv daily.csv --calendar calendar.csv --start 2018-12-01 --end 2018-12-31 --output audit.json
+```
+
+Replace filenames and dates with your own downloads. Only the calendar step
+accesses the network; conversion and auditing are offline. Use an existing
+calendar to keep the entire workflow offline. The module entry point also works:
+`python -m twse_audit convert FILE ...`.
+
+`convert` detects JSON or CSV by content, regardless of extension. JSON is UTF-8;
+CSV is decoded as UTF-8 (optional BOM), falling back to cp950. Columns are read
+by name; older CSV files without 註記 and trailing commas are supported. Parsing
+stops at the 說明: footer. The title supplies the symbol and ROC year/month;
+row dates must belong to that month. Leading zeros and letter suffixes remain
+intact. Prices retain decimal places after removing commas; volume is shares
+with commas removed. OHLC consistency is left to the audit.
+
+Official STOCK_DAY share volume includes odd-lot trades, after-hours fixed-price
+trades and block trades, rather than only regular-session round lots.
+Rows containing a price of `--` are skipped, with symbol and date on stderr.
+The audit may then report that day as missing data if it is open and has no
+other usable rows; coverage is currently checked per market day.
+
+Multiple inputs are merged and sorted by `(date, symbol)`. Identical converted
+rows are deduplicated; differing values for the same key fail with both source
+filenames. Quote wildcard patterns, for example
+`twse-audit convert "downloads/STOCK_DAY_*.csv" --output daily.csv`, so they also
+work in PowerShell. An unmatched pattern is an error.
+
+Omit `--output` for UTF-8/LF CSV on stdout. Exit code 0 means conversion succeeded,
+including when no-trade rows were skipped; 2 means an input, argument or write
+error. Errors identify the source file and, for row errors, the CSV line or JSON
+`data[n]` entry (numbered from 1). Output cannot resolve to an input path.
+All inputs are validated before atomic file replacement; errors preserve an
+existing output. The output directory must already exist.
+
 ## Building a calendar
 
 `twse-audit calendar` reads the exchange's monthly market-trading table
@@ -164,7 +208,7 @@ calendar evidence, update a dashboard or replay announcement timing.
 
 ## Roadmap — not implemented
 
-- Official source format conversion.
+- Other official formats: MI_INDEX all-market downloads and TPEx files.
 - Resumable backfill.
 - Per-symbol coverage checks using a daily listing universe.
 
