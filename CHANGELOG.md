@@ -5,6 +5,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 
 - Offline `twse-audit convert FILE [FILE ...] [--output daily.csv]` for official
